@@ -1,6 +1,7 @@
 {
   inputs,
   host,
+  username,
   lib,
   ...
 }:
@@ -26,16 +27,16 @@ let
   peerNames = builtins.attrNames peers;
 
   isHomelab = host == "homelab";
-  musicPath = if isHomelab then "/srv/music" else "~/Music";
-  bookPath = if isHomelab then "/srv/bookorbit/books" else "~/Books";
-  audiobookPath = if isHomelab then "/srv/bookorbit/audiobooks/" else "~/Audiobooks";
+  musicPath = if isHomelab then "/srv/music" else "/home/${username}/Music";
+  bookPath = if isHomelab then "/srv/bookorbit/books" else "/home/${username}/Books";
+  audiobookPath = if isHomelab then "/srv/bookorbit/audiobooks/" else "/home/${username}/Audiobooks";
 in
 {
   services.syncthing = {
     enable = true;
     openDefaultPorts = true;
-    user = "syncthing";
-    group = "syncthing";
+    user = if isHomelab then "syncthing" else username;
+    group = if isHomelab then "syncthing" else "users";
 
     settings = {
       devices = peers;
@@ -71,13 +72,19 @@ in
   systemd.tmpfiles.rules =
     if isHomelab then
       [
-        # syncthing writes, navidrome reads only
-        # 2775 = rwxrwsr-x, with setgid so new subdirs inherit group media
         "d /srv/music 2775 syncthing media - -"
         "a+ /srv/music - - - - group:media:rwx,d:group:media:rwx,d:mask::rwx"
+
         "d /srv/bookorbit 2775 syncthing media - -"
         "a+ /srv/bookorbit - - - - group:media:rwx,d:group:media:rwx,d:mask::rwx"
+
+        "d /srv/bookorbit/books 2775 syncthing media - -"
+        "d /srv/bookorbit/audiobooks 2775 syncthing media - -"
       ]
     else
-      [ ];
+      [
+        "d ${musicPath} 0755 ${username} users - -"
+        "d ${bookPath} 0755 ${username} users - -"
+        "d ${audiobookPath} 0755 ${username} users - -"
+      ];
 }
