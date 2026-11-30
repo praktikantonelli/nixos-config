@@ -24,6 +24,11 @@ let
   };
   peers = lib.removeAttrs allDevices [ host ]; # avoids referencing only other devices for folders
   peerNames = builtins.attrNames peers;
+
+  isHomelab = host == "homelab";
+  musicPath = if isHomelab then "/srv/music" else "~/Music";
+  bookPath = if isHomelab then "/srv/bookorbit/books" else "~/Books";
+  audiobookPath = if isHomelab then "/srv/bookorbit/audiobooks/" else "~/Audiobooks";
 in
 {
   services.syncthing = {
@@ -35,18 +40,18 @@ in
     settings = {
       devices = peers;
       folders = {
-        "Library" = {
-          path = "/srv/library";
+        "Books" = {
+          path = bookPath;
           devices = peerNames;
           ignorePerms = true;
         };
         "Audiobooks" = {
-          path = "/srv/bookorbit/audiobooks";
+          path = audiobookPath;
           devices = peerNames;
           ignorePerms = true;
         };
         "Music" = {
-          path = "/srv/music";
+          path = musicPath;
           devices = peerNames;
           ignorePerms = true;
         };
@@ -63,12 +68,16 @@ in
     SupplementaryGroups = [ "media" ];
   };
 
-  systemd.tmpfiles.rules = [
-    # syncthing writes, navidrome reads only
-    # 2775 = rwxrwsr-x, with setgid so new subdirs inherit group media
-    "d /srv/music 2775 syncthing media - -"
-    "a+ /srv/music - - - - group:media:rwx,d:group:media:rwx,d:mask::rwx"
-    "d /srv/library 2775 syncthing media - -"
-    "a+ /srv/library - - - - group:media:rwx,d:group:media:rwx,d:mask::rwx"
-  ];
+  systemd.tmpfiles.rules =
+    if isHomelab then
+      [
+        # syncthing writes, navidrome reads only
+        # 2775 = rwxrwsr-x, with setgid so new subdirs inherit group media
+        "d /srv/music 2775 syncthing media - -"
+        "a+ /srv/music - - - - group:media:rwx,d:group:media:rwx,d:mask::rwx"
+        "d /srv/bookorbit 2775 syncthing media - -"
+        "a+ /srv/bookorbit - - - - group:media:rwx,d:group:media:rwx,d:mask::rwx"
+      ]
+    else
+      [ ];
 }
