@@ -18,6 +18,8 @@ in
 
   systemd.services.syncthing.serviceConfig = {
     UMask = "0022";
+    StateDirectory = "syncthing";
+    StateDirectoryMode = "0700";
   };
 
   systemd.tmpfiles.rules = [
