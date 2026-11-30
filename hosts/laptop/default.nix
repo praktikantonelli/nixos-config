@@ -6,6 +6,7 @@
     ../../modules/core/tailscale-client.nix
     ../../modules/core/sops.nix
     ../../modules/services
+    ./syncthing.nix
   ];
 
   environment.systemPackages = with pkgs; [

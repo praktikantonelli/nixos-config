@@ -7,6 +7,7 @@
     ../../modules/core/sops.nix
     ../../modules/services
     ./boot.nix
+    ./syncthing.nix
   ];
 
   services.power-profiles-daemon.enable = true;
