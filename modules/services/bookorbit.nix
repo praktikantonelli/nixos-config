@@ -47,15 +47,20 @@ in
   };
 
   systemd.tmpfiles.rules = [
-    "d ${contentRoot} 0755 syncthing media -"
-    "d ${booksDir} 2775 syncthing media -"
-    "d ${audiobooksDir} 2775 syncthing media -"
-    "d ${incomingDir} 2775 syncthing media -"
+    "d ${contentRoot} 2775 syncthing media - -"
+    "a+ ${contentRoot} - - - - group:media:rwx,d:group:media:rwx,d:mask::rwx"
 
-    "d ${stateRoot} 0750 bookorbit media -"
-    "d ${appDataDir} 0770 bookorbit media -"
+    "d ${booksDir} 2775 syncthing media - -"
+    "a+ ${booksDir} - - - - group:media:rwx,d:group:media:rwx,d:mask::rwx"
 
-    "d ${postgresDataDir} 0700 999 999 -"
+    "d ${audiobooksDir} 2775 syncthing media - -"
+    "a+ ${audiobooksDir} - - - - group:media:rwx,d:group:media:rwx,d:mask::rwx"
+
+    "d ${incomingDir} 2775 syncthing media - -"
+
+    "d ${stateRoot} 0750 bookorbit media - -"
+    "d ${appDataDir} 0770 bookorbit media - -"
+    "d ${postgresDataDir} 0700 999 999 - -"
   ];
 
   virtualisation = {
