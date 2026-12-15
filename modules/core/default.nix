@@ -15,5 +15,6 @@
     ./nix-helper.nix
     ./groups.nix
     ./hyprlogin.nix
+    ./vm.nix
   ];
 }
