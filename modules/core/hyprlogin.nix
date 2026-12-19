@@ -171,10 +171,11 @@ in
         }).overrideAttrs
           (old: {
             postPatch = (old.postPatch or "") + ''
-              substituteInPlace src/core/Seat.cpp \
-                --replace-fail \
-                "return m_pSeat;" \
-                "return !!m_pSeat;"
+              substituteInPlace src/core/Seat.cpp --replace-fail "return m_pSeat;" "return !!m_pSeat;"
+
+              substituteInPlace src/defines.hpp --replace-fail "using namespace Hyprgraphics;" ""
+
+              substituteInPlace src/renderer/AsyncResourceManager.hpp --replace-fail "const CTextResource::" "const Hyprgraphics::CTextResource::" --replace-fail "ASP<IAsyncResource>" "ASP<Hyprgraphics::IAsyncResource>"
             '';
           });
     })
