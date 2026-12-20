@@ -14,11 +14,12 @@
       efi.efiSysMountPoint = "/boot";
     };
 
-    plymouth.enable = true;
+    # temporarily disable
+    plymouth.enable = false;
     consoleLogLevel = 3;
 
     kernelParams = [
-      "quiet"
+      # "quiet"
       "rd.udev.log_level=3"
     ];
 
