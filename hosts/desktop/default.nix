@@ -14,6 +14,9 @@
 
   hardware.graphics.enable32Bit = true;
 
+  # allow desktop to start while network is still connecting
+  systemd.services.NetworkManager-wait-online.enable = false;
+
   boot.initrd.kernelModules = [ "amdgpu" ];
 
   environment.systemPackages = with pkgs; [
