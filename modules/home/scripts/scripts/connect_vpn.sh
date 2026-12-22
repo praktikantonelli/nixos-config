@@ -262,7 +262,6 @@ rdp_pid=$!
 unset password
 if ((${#diagnostics[@]})); then
   sample_latency &
-  sample_pid=$!
 fi
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
   if ! install_work_bindings >>"$log" 2>&1; then
