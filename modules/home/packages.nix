@@ -11,6 +11,7 @@
     jdk8 # legacy java version for Minecraft
     libreoffice
     nemo-with-extensions # file manager
+    unfold # for zipping and unzipping in nemo
     nextcloud-client
     thunderbird
     calibre
