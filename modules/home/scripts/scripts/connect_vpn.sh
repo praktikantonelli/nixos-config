@@ -7,7 +7,7 @@ rdp=false
 webview=true
 reset_password=false
 transport=auto
-renderer=(SDL_RENDER_DRIVER=vulkan,opengl)
+renderer=(SDL_RENDER_DRIVER=vulkan opengl)
 diagnostics=()
 use_upn=false
 if [[ ${0##*/} == work-rdp ]]; then rdp=true; fi
