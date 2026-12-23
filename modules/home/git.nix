@@ -21,7 +21,7 @@
   };
 
   home.file.".ssh/allowed_signers".text = ''
-    ${inputs.secrets.email} namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEBJ8I33Kaq9DW9eWl2wAujokyM+QjqFA1hRgfBsAs9I ${inputs.secrets.email}
+    ${inputs.secrets.email} namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnw5AW0RFVZkXQfyjiCJfcpiES3tmLAB2vj3XE4fyEU ${inputs.secrets.email}
   '';
 
 }
