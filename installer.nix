@@ -6,9 +6,11 @@
     ./modules/core/xserver.nix
   ];
 
-  isoImage.edition = "luca-installer";
-  isoImage.volumeID = "NIXOS_LUCA";
-  isoImage.squashfsCompression = "zstd -Xcompression-level 6";
+  isoImage = {
+    edition = "luca-installer";
+    volumeID = "NIXOS_LUCA";
+    squashfsCompression = "zstd -Xcompression-level 6";
+  };
   time.timeZone = "Europe/Zurich";
   i18n.defaultLocale = "en_US.UTF-8";
   hardware.enableRedistributableFirmware = true;
