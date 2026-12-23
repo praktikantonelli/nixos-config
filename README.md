@@ -331,10 +331,57 @@ Use `nmtui` for Wi-Fi and `nmcli device status` to check connectivity.
 Run `lsblk -o NAME,MODEL,SERIAL,SIZE,FSTYPE,MOUNTPOINTS` to identify disks.
 Use `sudo zpool import` without a pool name to list available ZFS pools.
 
-The same image works as a rescue shell for all three hosts. Booting it
-does not start a disk installation. Bring a checkout or clone the repository
-from the live shell. Host builds still require access to the private flake
-input and the target's SOPS identity must be restored separately.
+### Install or repair a host
+
+Use a USB image built with [install.sh](install.sh) packaged as
+`install-system`. Older images without this command need rebuilding.
+The live session includes the public configuration from the build at
+`/etc/installer-flake`. It boots to a shell and waits for you to choose an
+action. Run the commands as the live `nixos` user.
+
+1. Back up all target disks and verify that you can restore your credentials.
+   Keep the host's age identity and a GitHub SSH key with access to
+   `nix-secrets` on separate, protected storage. Mount that storage away
+   from `/mnt`, which is reserved for the new system.
+2. Connect to the network. Run `install-system` and choose a host and mode.
+   Use `--ssh-key` to load a key into a temporary agent, or use an existing
+   SSH agent. Use `--key` for the age identity or enter its path when prompted.
+   For example, check the laptop without changing its disks.
+
+   ```bash
+   install-system --host laptop --check --ssh-key /media/keys/github --key /media/keys/laptop.age
+   ```
+
+3. To install, choose `install` in the menu or repeat the command without
+   `--check`. For laptop, enter the whole SSD path when prompted. The
+   installer verifies the age identity by decrypting the locked secrets
+   file without printing it, then builds the system in the live Nix store.
+   Provide enough live storage for the full closure and build dependencies.
+   If space runs out, the build stops before erasing the target.
+4. **Fresh installation erases every partition on each confirmed disk.**
+   Check model, size and serial. Desktop requires two serials and also
+   removes the old Windows boot entry. Homelab requires an existing data
+   HDD and only repartitions its system SSD. Set the password for `luca`
+   when prompted. The installer checks the system profile and EFI loaders,
+   unmounts the filesystems and offers to reboot.
+
+### Interrupted installs and recovery
+
+If an install fails after the filesystems were mounted and the pending
+marker was written, use the same ISO and credentials with `--resume`.
+For example, `install-system --host desktop --resume` checks the disk
+serials against the marker, repeats the build and installation, and prompts
+for the account password again. It never runs Disko's formatting script.
+If the partitioning stage itself failed, inspect the disks before deciding
+whether to start over. Do not retry a fresh install to fix a later failure.
+
+Use `recover-system --host desktop` (or `laptop` or `homelab`) to mount
+the expected filesystems read-write at `/mnt` without a build, credentials
+or formatting. Homelab recovery also mounts the data partition. This mode
+requires an intact layout and, on desktop, an online mirror. Inspect
+`findmnt -R /mnt` before running `sudo nixos-enter --root /mnt`.
+After repairs, exit the shell, run `sudo umount -R /mnt` and, on desktop,
+`sudo zpool export zroot`.
 
 ### Desktop ZFS installation
 
@@ -343,45 +390,8 @@ for about 2 TB usable. **The partitioning step erases both disks.** Back up
 both drives externally, including the repository and `/var/lib/sops-nix/key.txt`,
 and verify the backups before proceeding.
 
-Boot a ZFS-capable NixOS installer in UEFI mode. Work from a checkout on
-external storage with SSH access to the private flake input. Verify that the
-IDs in the layout match the intended drives and that neither is in use.
-Build the installer as the normal user.
-
-```bash
-lsblk -o NAME,SERIAL,SIZE,FSTYPE,MOUNTPOINTS
-ls -l /dev/disk/by-id/nvme-eui.*
-sudo modprobe zfs
-nix build .#nixosConfigurations.desktop.config.system.build.destroyFormatMount -o desktop-disko
-```
-
-**The next command destroys both SSDs' contents and mounts the new filesystems under `/mnt`.**
-It processes the former Windows disk (serial ending `719X`) first, then the
-old NixOS disk (`709A`). It also removes Windows Boot Manager entries tied to
-the old Windows EFI partition from UEFI firmware. Repartitioning removes
-the installed operating systems but does not securely sanitize every block.
-
-```bash
-sudo ./desktop-disko/bin/disko-destroy-format-mount
-sudo zpool status zroot
-findmnt -R /mnt
-```
-
-Check that the mirror is online and both EFI partitions are mounted. Restore
-the SOPS key to `/mnt/var/lib/sops-nix/key.txt` with root ownership and mode
-`0600`. Build in the live environment with enough space for the desktop closure.
-
-```bash
-nix build .#nixosConfigurations.desktop.config.system.build.toplevel -o desktop-system
-sudo nixos-install --system "$(readlink -f desktop-system)"
-sudo nixos-enter --root /mnt -c 'passwd luca'
-sudo umount -R /mnt
-sudo zpool export zroot
-```
-
-Reboot after a successful export. Home Manager activates at boot.
-Restore personal files without overwriting managed links. You can skip
-`./install.sh` on this installation.
+Choose `desktop` in the installer. Both by-id paths in the layout must
+match the SSDs. The live ISO includes the ZFS kernel module.
 
 ### Laptop storage
 
@@ -415,66 +425,19 @@ Keep hardware scans in Git. For new hardware, review the output of
 `nixos-generate-config --no-filesystems --show-hardware-config` before
 updating the host scan. Keep filesystem definitions in the storage modules.
 
-1. **Check the existing installation**
+For subsequent updates, clone the repository into `~/nixos-config` and
+use `nh os switch` as described above. Restore your personal SSH credentials
+separately. The installer copies only the age identity to the target.
 
-   Use the following steps only on a system matching a layout above.
-   A generic graphical installation with new UUIDs will not match.
+### After first login
 
-2. **Clone the repo**
-
-   ```
-   nix-shell -p git
-   git clone https://github.com/praktikantonelli/nixos-config
-   cd nixos-config
-   ```
-3. **Install script**
-
-   > First make sure to read the install script, it isn't long
-   
-   Execute and follow the installation script :
-   ```
-   ./install.sh
-   ```
-   > You will need to change the git account yourself in ./modules/home/git.nix
-   ```
-      programs.git = {
-         ...
-          settings.user = {
-            name = "yourName";
-            email = "your.name@domain.com";
-          };
-         ...
-      };
-   ```
-4. **Reboot**
-
-   After rebooting, you'll be greeted by hyprlogin prompting for your password, with the wallpaper in the background.
-
-5. **Manual config**
-
-   Even though I use home manager, there is still a little bit of manual configuration to do:
-      - Enable Discord theme (in Discord settings under VENCORD > Themes).
-      - Configure the browser (for now, all browser configuration is done manually).
-      - Set appearance of Obsidian:
-        - Set the interface and text fonts to "SN Pro"
-        - Set the monospace font to "JetBrainsMonoNL Nerd Fonts"
-    
-
-6. **Removing OSprober**
-
-   OSprober is a tool that scans drives for alternative boot options. You need this in case you are running a dual boot setup, i.e. if you're using multiple operating sstems on one device. The problem with OSprober is that it runs _every time_ you rebuild the system. Here's the alternative: 
-   1. Run OSprober once and reboot your system, ensuring that the boot entries actually work
-   2. Set `boot.loader.grub.useOSprober = false;`
-   3. Navigate to `/boot/grub/grub.cfg` and copy any non-NixOS entry
-   4. Add the entries into `boot.loader.grub.extraEntries` as a single string
-
-
-### Install script walkthrough
-
-`./install.sh` uses the account declared in `flake.nix` (currently `luca`).
-It prompts for the host, checks the mounted storage and SSH access to the
-private secrets repository, then asks before rebuilding
-NixOS and Home Manager together.
+- Enable the Discord theme in Vencord settings and configure the browser.
+- In Obsidian, set the interface and text fonts to **SN Pro** and the
+  monospace font to **JetBrainsMonoNL Nerd Fonts**.
+- On a dual-boot system using OS prober, verify the other boot entries
+  first. To avoid rescanning on every rebuild, copy the non-NixOS menu
+  entries from `/boot/grub/grub.cfg` into `boot.loader.grub.extraEntries`
+  and set `boot.loader.grub.useOSProber = false;`.
 
 ### Home directory setup
 
