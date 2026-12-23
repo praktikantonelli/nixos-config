@@ -6,6 +6,17 @@
 let
   pkgs = inputs.nixpkgs.legacyPackages.${system};
   hosts = self.nixosConfigurations;
+  mkVM =
+    offline:
+    import ./vm.nix {
+      inherit
+        pkgs
+        inputs
+        system
+        offline
+        ;
+      inherit (hosts.laptop.config.home-manager) backupCommand;
+    };
   hostChecks = builtins.mapAttrs (_: machine: machine.config.system.build.toplevel) hosts;
 in
 hostChecks
@@ -39,8 +50,6 @@ hostChecks
     bash ${./guards.sh}
     touch "$out"
   '';
-  vm = import ./vm.nix {
-    inherit pkgs inputs system;
-    inherit (hosts.laptop.config.home-manager) backupCommand;
-  };
+  vm = mkVM false;
+  offline-vm = mkVM true;
 }

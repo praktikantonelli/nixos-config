@@ -28,6 +28,10 @@ reject() {
   ! grep -Eq 'disko-destroy-format-mount|^nixos-install' "$log" || exit 1
 }
 disks=(/dev/test); serials=(A1); work=$PWD
+OFFLINE_HOST=laptop reject parse_options --host desktop --check
+OFFLINE_HOST=laptop reject parse_options --host laptop --ssh-key unused
+OFFLINE_HOST=laptop parse_options --check
+[[ $host == laptop && $mode == check ]]
 reject parse_options --host unknown
 reject parse_options --host laptop --recover --resume
 for m in check resume recover; do

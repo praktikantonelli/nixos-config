@@ -3,6 +3,7 @@
   inputs,
   system,
   backupCommand,
+  offline,
 }:
 let
   inherit (inputs) nixpkgs;
@@ -25,14 +26,26 @@ let
   image =
     (nixpkgs.lib.nixosSystem {
       inherit system;
-      specialArgs.disko = inputs.disko.packages.${system}.disko;
+      specialArgs = {
+        disko = inputs.disko.packages.${system}.disko;
+        offline =
+          if offline then
+            {
+              host = "laptop";
+              system = target.toplevel;
+              layout = target.destroyFormatMount;
+              secrets = "/home/nixos/secrets.yaml";
+            }
+          else
+            null;
+      };
       modules = [
         ../installer.nix
         ({ lib, ... }: {
           boot.loader.timeout = lib.mkForce 1;
           boot.kernelParams = [ "console=ttyS0" ];
           systemd.services."serial-getty@ttyS0".enable = false;
-          nix.settings.substituters = lib.mkForce [ ];
+          nix.settings.substituters = lib.mkIf (!offline) (lib.mkForce [ ]);
           systemd.services.exercise-installer = {
             wantedBy = [ "multi-user.target" ];
             after = [
@@ -40,10 +53,16 @@ let
               "systemd-user-sessions.service"
             ];
 
-            environment = {
-              TARGET_SYSTEM = "${target.toplevel}";
-              LAYOUT = "${target.destroyFormatMount}";
-            };
+            environment =
+              if offline then
+                {
+                  TEST_OFFLINE = "yes";
+                }
+              else
+                {
+                  TARGET_SYSTEM = "${target.toplevel}";
+                  LAYOUT = "${target.destroyFormatMount}";
+                };
             serviceConfig = {
               StandardOutput = "tty";
               StandardError = "tty";
@@ -57,7 +76,7 @@ let
       ];
     }).config.system.build.isoImage;
 in
-pkgs.runCommand "installer-uefi-test"
+pkgs.runCommand (if offline then "offline-installer-uefi-test" else "installer-uefi-test")
   {
     requiredSystemFeatures = [ "kvm" ];
     nativeBuildInputs = [ pkgs.qemu_kvm ];
@@ -68,7 +87,9 @@ pkgs.runCommand "installer-uefi-test"
     truncate -s 16G disk.raw
     boot() {
       timeout 600 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6144 \
-        -vga virtio -display none -no-reboot -serial stdio -nic user,restrict=on \
+        -vga virtio -display none -no-reboot -serial stdio -nic ${
+          if offline then "none" else "user,restrict=on"
+        } \
         -drive if=pflash,format=raw,readonly=on,file=${pkgs.OVMF.fd}/FV/OVMF_CODE.fd \
         -drive if=pflash,format=raw,file=vars.fd \
         -drive if=none,id=ssd,cache=unsafe,format=raw,file=disk.raw \

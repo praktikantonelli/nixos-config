@@ -81,6 +81,26 @@
     let
       username = "luca";
       system = "x86_64-linux";
+      mkInstaller = host:
+        let
+          target = self.nixosConfigurations.${host}.config;
+        in
+        (nixpkgs.lib.nixosSystem {
+          inherit system;
+          specialArgs = {
+            disko = inputs.disko.packages.${system}.disko;
+            offline = if host == null then null else {
+              inherit host;
+              system = target.system.build.toplevel;
+              layout = target.system.build.destroyFormatMount;
+              # Copy the encrypted file alone for preflight, never the age identity.
+              secrets = nixpkgs.legacyPackages.${system}.runCommand "secrets.yaml" { } ''
+                cp ${target.sops.defaultSopsFile} "$out"
+              '';
+            };
+          };
+          modules = [ ./installer.nix ];
+        }).config.system.build.isoImage;
       mkHost = host: homeModule:
         let
           specialArgs = { inherit self inputs username host; };
@@ -110,11 +130,10 @@
       checks.${system} = import ./tests { inherit inputs system self; };
 
       packages.${system} = {
-        installer = (nixpkgs.lib.nixosSystem {
-          inherit system;
-          specialArgs.disko = inputs.disko.packages.${system}.disko;
-          modules = [ ./installer.nix ];
-        }).config.system.build.isoImage;
+        installer = mkInstaller null;
+        installer-desktop = mkInstaller "desktop";
+        installer-laptop = mkInstaller "laptop";
+        installer-homelab = mkInstaller "homelab";
 
         # Explicit, independent initialization for a new, empty data disk only.
         homelab-initialize-data = (nixpkgs.lib.nixosSystem {

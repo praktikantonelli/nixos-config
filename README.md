@@ -331,6 +331,35 @@ Use `nmtui` for Wi-Fi and `nmcli device status` to check connectivity.
 Run `lsblk -o NAME,MODEL,SERIAL,SIZE,FSTYPE,MOUNTPOINTS` to identify disks.
 Use `sudo zpool import` without a pool name to list available ZFS pools.
 
+### Private offline installer USBs
+
+Build on a trusted machine with GitHub SSH access to the locked private
+input. Choose one command for the intended machine. These are separate
+from the universal installer and are never uploaded by the release workflow.
+
+```bash
+nix build .#installer-desktop  -o result-offline-desktop
+nix build .#installer-laptop   -o result-offline-laptop
+nix build .#installer-homelab  -o result-offline-homelab
+```
+
+Flash the ISO in the corresponding `result-offline-<host>/iso/` directory
+as a disk image. Check the image size before choosing a USB stick.
+**Keep these images private.** They contain a complete host system, personal
+configuration and encrypted SOPS material. Store the age identity separately.
+
+Boot in UEFI mode and mount the credential storage outside `/mnt`. Run
+`install-system --check --key /media/keys/laptop.age` with the correct
+identity path. The image preselects the host, checks the bundled store paths
+and tests decryption. No network, GitHub key or Nix build is needed on the
+target. Run `install-system` and choose `install` for a fresh installation.
+The same serial confirmations, `--resume` and `recover-system` apply.
+The homelab image still requires an existing data drive.
+
+Each image installs the generation built into it. Rebuild it after changes
+to the configuration or secret recipients. Keep the USB secure until
+erased, even after removing the local build link.
+
 ### Install or repair a host
 
 Use a USB image built with [install.sh](install.sh) packaged as
@@ -394,6 +423,7 @@ For a narrower check, use one of these commands.
 nix build --no-link -L .#checks.x86_64-linux.guards
 nix build --no-link -L .#checks.x86_64-linux.storage
 nix build --no-link -L .#checks.x86_64-linux.vm
+nix build --no-link -L .#checks.x86_64-linux.offline-vm
 ```
 
 The release workflow runs the shell safeguards before publishing. The
@@ -402,7 +432,9 @@ The release workflow runs the shell safeguards before publishing. The
 ISO with UEFI, uses a temporary age identity, exercises the laptop layout,
 checks that a retry preserves data and boots the installed disk. The test
 uses prebuilt fixtures for the network-dependent Nix commands and a small
-desktop configuration with systemd-boot. It exercises the real recovery
+desktop configuration with systemd-boot. The `offline-vm` check repeats
+the installation and recovery with no network adapter and no simulated Nix
+commands. It exercises the real recovery
 session directly through greetd. Physical GPU drivers, laptop GRUB,
 Hyprlogin selection and private GitHub authentication still need separate
 verification. Never flash the automated test image.

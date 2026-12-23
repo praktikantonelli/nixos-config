@@ -33,10 +33,20 @@ parse_options() {
     esac
     shift
   done
+  if [[ -n ${OFFLINE_HOST:-} ]]; then
+    [[ -z $host || $host == "$OFFLINE_HOST" ]] || die "This image only supports $OFFLINE_HOST."
+    [[ -z $ssh_key ]] || die "Offline installation needs no SSH key. Use --key for the age identity."
+    echo "Offline image for $OFFLINE_HOST."
+  fi
   if [[ -z $host ]]; then
-    select host in desktop laptop homelab; do [[ -n $host ]] && break; done
+    if [[ -n ${OFFLINE_HOST:-} ]]; then
+      host=$OFFLINE_HOST
+    else
+      select host in desktop laptop homelab; do [[ -n $host ]] && break; done
+    fi
     if [[ -z $mode ]]; then
       select mode in check install resume recover; do [[ -n $mode ]] && break; done
+      [[ -n $mode ]] || die "No action selected."
     fi
   fi
   case "$host" in desktop|laptop|homelab) ;; *) die "Invalid host" ;; esac
@@ -129,21 +139,32 @@ check_unused() {
 
 preflight() {
   [[ -d /sys/firmware/efi/efivars ]] || die "Boot the USB in UEFI mode."
-  if ! nm-online -q -t 5; then nmtui; fi
-  if [[ -n $ssh_key ]]; then
-    local agent_env
-    agent_env=$(ssh-agent -s)
-    eval "$agent_env"
-    agent_started=yes
-    ssh-add "$ssh_key"
-  fi
-  echo "Checking private input access. Load your GitHub key with ssh-add if needed."
   local secrets
-  secrets=$(nix eval --raw --no-update-lock-file "$flake#nixosConfigurations.$host.config.sops.defaultSopsFile")
+  if [[ -n ${OFFLINE_HOST:-} ]]; then
+    system=$OFFLINE_SYSTEM
+    secrets=$OFFLINE_SECRETS
+    [[ -x $system/bin/switch-to-configuration && -x $OFFLINE_LAYOUT/bin/disko-destroy-format-mount &&
+       -s $secrets ]] || die "Incomplete offline image."
+    ln -s "$OFFLINE_LAYOUT" "$work/layout"
+    echo "Checking the bundled Nix store paths for $host."
+    nix-store --query --requisites "$system" "$OFFLINE_LAYOUT" | xargs -r nix-store --check-validity
+  else
+    if ! nm-online -q -t 5; then nmtui; fi
+    if [[ -n $ssh_key ]]; then
+      local agent_env
+      agent_env=$(ssh-agent -s)
+      eval "$agent_env"
+      agent_started=yes
+      ssh-add "$ssh_key"
+    fi
+    echo "Checking private input access. Load your GitHub key with ssh-add if needed."
+    secrets=$(nix eval --raw --no-update-lock-file "$flake#nixosConfigurations.$host.config.sops.defaultSopsFile")
+  fi
   if [[ -z $key ]]; then read -erp "Path to $host age identity: " key; fi
   [[ -f $key ]] || die "Missing identity file."
   sudo install -m600 -- "$key" "$work/identity"
   sudo env SOPS_AGE_KEY_FILE="$work/identity" sops decrypt "$secrets" >/dev/null
+  if [[ -n ${OFFLINE_HOST:-} ]]; then return 0; fi
   echo "Building $host in the live store before installation. Check free space below."
   df -h /nix/store
   local build="$flake#nixosConfigurations.$host.config.system.build"
@@ -260,7 +281,7 @@ cleanup() {
 main() {
   parse_options "$@"
   [[ $(id -un) == nixos && -d /iso && -e /etc/installer-flake/flake.nix ]] ||
-    die "Run as the nixos user on the universal installer ISO."
+    die "Run as the nixos user on the installer ISO."
   exec 9>"${XDG_RUNTIME_DIR:?}/install-system.lock"
   flock -n 9 || die "Another installation is active."
   work=$(mktemp -d)
