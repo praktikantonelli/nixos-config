@@ -137,7 +137,7 @@ run_install() {
 
   # Build the system (flakes + home manager)
   echo -e "\nBuilding dotfiles with home-manager...\n"
-  nix run ".#homeConfigurations.${username}@${HOST}.activationPackage" --extra-experimental-features "nix-command flakes" 
+  nix run ".#homeConfigurations.${username}@${HOST}.activationPackage" --extra-experimental-features "nix-command flakes"
   echo -e "\nBuilding NixOS core configuration...\n"
   nixos-rebuild switch --flake ".#${HOST}" --sudo
 }
