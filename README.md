@@ -306,6 +306,36 @@ Media and volume controls
 
 > It is highly recommended to review the configuration contents and make necessary modifications to customize it to your needs before attempting the installation.
 
+### Universal installer USB
+
+Download the [installer ISO](https://github.com/praktikantonelli/nixos-config/releases/latest/download/nixos-installer.iso)
+and [SHA-256 checksum](https://github.com/praktikantonelli/nixos-config/releases/latest/download/nixos-installer.iso.sha256)
+into the same directory. Run `sha256sum -c nixos-installer.iso.sha256`
+and check for `OK` before flashing.
+
+To publish a new build, push a unique `installer-*` tag on the intended
+commit. GitHub Actions builds the live image and publishes both files.
+
+Build the minimal x86_64 live image from [installer.nix](installer.nix).
+
+```bash
+nix build .#installer
+ls -lh result/iso/
+```
+
+Write the ISO in `result/iso/` to a USB stick as a disk image. Verify the
+USB device first because writing the image overwrites it. Boot the stick
+in UEFI mode. The console uses Swiss German QWERTZ and English messages.
+
+Use `nmtui` for Wi-Fi and `nmcli device status` to check connectivity.
+Run `lsblk -o NAME,MODEL,SERIAL,SIZE,FSTYPE,MOUNTPOINTS` to identify disks.
+Use `sudo zpool import` without a pool name to list available ZFS pools.
+
+The same image works as a rescue shell for all three hosts. Booting it
+does not start a disk installation. Bring a checkout or clone the repository
+from the live shell. Host builds still require access to the private flake
+input and the target's SOPS identity must be restored separately.
+
 ### Desktop ZFS installation
 
 The [desktop layout](hosts/desktop/disko.nix) mirrors two 2 TB Samsung SSDs
