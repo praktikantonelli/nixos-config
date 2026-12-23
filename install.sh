@@ -177,14 +177,8 @@ ssh_key_handling() {
 
 copy_public_key() {
   local public_key="$1"
-
-  if command -v wl-copy >/dev/null 2>&1; then
-    wl-copy < "$public_key"
-    echo "Copied the public key to the clipboard."
-  else
-    echo "wl-copy is unavailable. Add this public key to GitHub:"
-    cat "$public_key"
-  fi
+  echo "Add this public key to GitHub:"
+  cat "$public_key"
 }
 
 verify_secrets_access() {
