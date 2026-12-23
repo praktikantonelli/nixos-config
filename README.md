@@ -59,6 +59,10 @@ There are other minor differences, mainly small changes like installed packages 
 
 ### Applying the configuration
 
+**Desktop requires the [ZFS installation](#desktop-zfs-installation) first.**
+Switching from the old ext4 system would install a boot configuration that
+expects a pool that doesn't exist yet.
+
 The private `secrets` flake input uses the current user's SSH credentials. Run
 evaluation and builds as the normal user, and elevate only system activation:
 
@@ -264,6 +268,54 @@ Media and volume controls
 
 > It is highly recommended to review the configuration contents and make necessary modifications to customize it to your needs before attempting the installation.
 
+### Desktop ZFS installation
+
+The [desktop layout](hosts/desktop/disko.nix) mirrors two 2 TB Samsung SSDs
+for about 2 TB usable. **The partitioning step erases both disks.** Back up
+both drives externally, including the repository and `/var/lib/sops-nix/key.txt`,
+and verify the backups before proceeding.
+
+Boot a ZFS-capable NixOS installer in UEFI mode. Work from a checkout on
+external storage with SSH access to the private flake input. Verify that the
+IDs in the layout match the intended drives and that neither is in use.
+Build the installer as the normal user.
+
+```bash
+lsblk -o NAME,SERIAL,SIZE,FSTYPE,MOUNTPOINTS
+ls -l /dev/disk/by-id/nvme-eui.*
+sudo modprobe zfs
+nix build .#nixosConfigurations.desktop.config.system.build.destroyFormatMount -o desktop-disko
+```
+
+**The next command destroys both SSDs' contents and mounts the new filesystems under `/mnt`.**
+It processes the former Windows disk (serial ending `719X`) first, then the
+old NixOS disk (`709A`). It also removes Windows Boot Manager entries tied to
+the old Windows EFI partition from UEFI firmware. Repartitioning removes
+the installed operating systems but does not securely sanitize every block.
+
+```bash
+sudo ./desktop-disko/bin/disko-destroy-format-mount
+sudo zpool status zroot
+findmnt -R /mnt
+```
+
+Check that the mirror is online and both EFI partitions are mounted. Restore
+the SOPS key to `/mnt/var/lib/sops-nix/key.txt` with root ownership and mode
+`0600`. Build in the live environment with enough space for the desktop closure.
+
+```bash
+nix build .#nixosConfigurations.desktop.config.system.build.toplevel -o desktop-system
+sudo nixos-install --system "$(readlink -f desktop-system)"
+sudo nixos-enter --root /mnt -c 'passwd luca'
+sudo umount -R /mnt
+sudo zpool export zroot
+```
+
+Reboot after a successful export. Restore personal files before running
+`./install.sh` for Home Manager and the remaining setup.
+
+### Graphical installation for other hosts
+
 1. **Install NixOs**
 
    First install NixOS using any [graphical ISO image](https://nixos.org/download.html#nixos-iso). 
@@ -343,7 +395,7 @@ A brief walkthrough of what the install script does.
 
 5. Get the hardware configuration
 
-   It will also automatically copy the hardware configuration from ```/etc/nixos/hardware-configuration.nix``` to ```./hosts/nixos/hardware-configuration.nix``` so that the hardware configuration used is yours and not the default one.
+   On hosts other than desktop the script copies `/etc/nixos/hardware-configuration.nix` to the selected host directory. Desktop keeps its hardware scan separate from the filesystems managed by disko.
 
 6. Choose a host (desktop / laptop / homelab)
 

@@ -1,6 +1,7 @@
 { pkgs, username, ... }: {
   imports = [
     ./hardware-configuration.nix
+    ./disko.nix
     ../../modules/core
     ../../modules/core/steam.nix
     ../../modules/core/tailscale-client.nix

@@ -115,10 +115,12 @@ run_install() {
     sleep 0.2
   fi
 
-  # Get the hardware configuration
-  echo -e "Copying ${MAGENTA}/etc/nixos/hardware-configuration.nix${NORMAL} to ${MAGENTA}./hosts/${HOST}/${NORMAL}\n"
-  cp /etc/nixos/hardware-configuration.nix "hosts/${HOST}/hardware-configuration.nix"
-  sleep 0.2
+  # Keep the desktop's hardware scan free of filesystems managed by disko.
+  if [[ "$HOST" != "desktop" ]]; then
+    echo -e "Copying ${MAGENTA}/etc/nixos/hardware-configuration.nix${NORMAL} to ${MAGENTA}./hosts/${HOST}/${NORMAL}\n"
+    cp /etc/nixos/hardware-configuration.nix "hosts/${HOST}/hardware-configuration.nix"
+    sleep 0.2
+  fi
 
   # Last Confirmation
   echo -en "You are about to start the system build, do you want to process ? "
@@ -206,8 +208,12 @@ main() {
   print_header
 
   get_username
-  set_username
   get_host
+  if [[ "$HOST" == "desktop" && "$(findmnt -n -o SOURCE /)" != "zroot/root" ]]; then
+    echo "Desktop requires the ZFS mirror. Follow the desktop installation instructions in README.md first."
+    return 1
+  fi
+  set_username
 
   ssh_key_handling
   verify_secrets_access || return 1
