@@ -21,13 +21,11 @@
     ./zen.nix # zen browser
     ./direnv.nix
   ];
-  nixpkgs.config.allowUnfree = true;
   home = {
     inherit username;
     homeDirectory = "/home/${username}";
     stateVersion = "24.05";
   };
-  programs.home-manager.enable = true;
 
   services = {
     network-manager-applet.enable = true;

@@ -135,10 +135,7 @@ run_install() {
     git clone git@github.com:praktikantonelli/lazyvim-config.git "$HOME/.config/nvim"
   fi
 
-  # Build the system (flakes + home manager)
-  echo -e "\nBuilding dotfiles with home-manager...\n"
-  nix run ".#homeConfigurations.${username}@${HOST}.activationPackage" --extra-experimental-features "nix-command flakes"
-  echo -e "\nBuilding NixOS core configuration...\n"
+  echo "Building NixOS and Home Manager together..."
   nixos-rebuild switch --flake ".#${HOST}" --sudo
 }
 

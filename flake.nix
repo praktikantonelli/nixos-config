@@ -81,66 +81,36 @@
     let
       username = "luca";
       system = "x86_64-linux";
-      pkgs = import nixpkgs {
-        inherit system;
-        config.allowUnfree = true;
-      };
+      mkHost = host: homeModule:
+        let
+          specialArgs = { inherit self inputs username host; };
+        in
+        nixpkgs.lib.nixosSystem {
+          inherit system specialArgs;
+          modules = [
+            ./hosts/${host}
+            home-manager.nixosModules.home-manager
+            ({ pkgs, ... }: {
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                extraSpecialArgs = specialArgs;
+                users.${username} = import homeModule;
+
+                # Preserve earlier backups when an application recreates a file.
+                backupCommand = toString (pkgs.writeShellScript "hm-backup" ''
+                  exec ${pkgs.coreutils}/bin/mv -T --backup=numbered -- "$1" "$1.hm-backup"
+                '');
+              };
+            })
+          ];
+        };
     in
     {
-
       nixosConfigurations = {
-        desktop = nixpkgs.lib.nixosSystem {
-          inherit system;
-          modules = [ (import ./hosts/desktop) ];
-          specialArgs = {
-            host = "desktop";
-            inherit self inputs username;
-          };
-        };
-        laptop = nixpkgs.lib.nixosSystem {
-          inherit system;
-          modules = [ (import ./hosts/laptop) ];
-          specialArgs = {
-            host = "laptop";
-            inherit self inputs username;
-          };
-        };
-        homelab = nixpkgs.lib.nixosSystem {
-          inherit system;
-          modules = [ (import ./hosts/homelab) ];
-          specialArgs = {
-            host = "homelab";
-            inherit self inputs username;
-          };
-        };
-      };
-
-      homeConfigurations = {
-        "${username}@laptop" = home-manager.lib.homeManagerConfiguration {
-          inherit pkgs;
-          modules = [ ./hosts/laptop/home.nix ];
-          extraSpecialArgs = {
-            host = "laptop";
-            inherit self inputs username;
-          };
-        };
-
-        "${username}@desktop" = home-manager.lib.homeManagerConfiguration {
-          inherit pkgs;
-          modules = [ ./hosts/desktop/home.nix ];
-          extraSpecialArgs = {
-            host = "desktop";
-            inherit self inputs username;
-          };
-        };
-        "${username}@homelab" = home-manager.lib.homeManagerConfiguration {
-          inherit pkgs;
-          modules = [ ./modules/home/homelab.nix ];
-          extraSpecialArgs = {
-            host = "homelab";
-            inherit self inputs username;
-          };
-        };
+        desktop = mkHost "desktop" ./hosts/desktop/home.nix;
+        laptop = mkHost "laptop" ./hosts/laptop/home.nix;
+        homelab = mkHost "homelab" ./modules/home/homelab.nix;
       };
     };
 }

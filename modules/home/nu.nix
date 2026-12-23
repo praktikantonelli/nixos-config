@@ -64,12 +64,10 @@
 
         # Nixos
         nix-switch = "nh os switch";
-        nix-flake-update = "nh os  switch --update"; # Upgrade just the flake inputs
+        nix-flake-update = "nh os switch --update"; # Upgrade just the flake inputs
         nix-list = "sudo nix-env --list-generations --profile /nix/var/nix/profiles/system";
         nix-clean = "nh clean all --keep 5 --no-gcroots";
-        hm-switch = "nh home switch";
-        hm-list = "home-manager generations";
-        nix-switch-all = "hm-switch and nix-switch";
+        nix-switch-all = "nh os switch";
 
         # Git
         ga = "git add";

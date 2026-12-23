@@ -8,7 +8,6 @@
     ./nu.nix
     ./tmux.nix
   ];
-  nixpkgs.config.allowUnfree = true;
   home = {
     username = "${username}";
     homeDirectory = "/home/${username}";
@@ -19,5 +18,4 @@
       fd
     ];
   };
-  programs.home-manager.enable = true;
 }

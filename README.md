@@ -39,7 +39,7 @@
 This is my NixOS configuration, based on [FrostPhoenix's amazing config](https://github.com/Frost-Phoenix/nixos-config)
 
 ### :asterisk: Main Differences
-- Home-Manager is installed as a standalone
+- Home Manager is integrated into all three NixOS configurations
 - NeoVim is my editor of choice, the configuration is in its own [repository](https://github.com/praktikantonelli/lazyvim-config). It is manually cloned in the installer script
 - The color scheme is Gruvbox-Dark
 There are other minor differences, mainly small changes like installed packages and extensions.
@@ -78,7 +78,31 @@ nixos-rebuild switch --flake .#desktop --sudo
 
 Do not copy personal SSH keys into `/root`.
 
+### Home Manager activation
+
+Run `nh os switch` once for both system and home changes. Use `nix-list` to
+see system generations. After migrating from standalone Home Manager, log
+out and back in to pick up the new user package path. Avoid running a
+standalone activation against the same home directory.
+
+When a regular file conflicts with a managed path, Home Manager moves it
+to a sibling with the suffix `.hm-backup`. Older backups get numbered
+suffixes such as `.hm-backup.~1~`. Review these before removing them.
+Unmanaged symlinks can still block activation. Check the log and move
+conflicting links aside only after inspecting their targets.
+
+```bash
+systemctl status home-manager-luca.service
+journalctl -b -u home-manager-luca.service
+# Retry after resolving a filesystem conflict
+sudo systemctl restart home-manager-luca.service
+```
+
 ### Desktop recovery
+
+At greeter startup Hyprlogin defaults to recovery if the Home Manager
+service is inactive or failed. The first terminal shows recent activation
+logs in that case. The session can also be selected manually.
 
 On desktop and laptop, choose **Hyprland (Recovery)** in Hyprlogin if the
 normal session is unusable. It opens Kitty with Bash and a Swiss German
@@ -148,9 +172,7 @@ Nixos (EXPAND)
 - ```nix-flake-update``` $\rightarrow$ ```nh os switch --update```
 - ```nix-clean```        $\rightarrow$ ```nh clean all --keep 5 --no-gcroots```
 - ```nix-list```         $\rightarrow$ ```sudo nix-env --list-generations --profile /nix/var/nix/profiles/system```
-- ```hm-switch```        $\rightarrow$ ```nh home switch```
-- ```hm-list```          $\rightarrow$ ```home-manager generations```
-- ```nix-switch-all```   $\rightarrow$ ```hm-switch && nix-switch```
+- ```nix-switch-all```   $\rightarrow$ ```nh os switch```
 </details>
 
 <details>
@@ -328,7 +350,7 @@ sudo zpool export zroot
 ```
 
 Reboot after a successful export. Restore personal files before running
-`./install.sh` for Home Manager and the remaining setup.
+`./install.sh` for the remaining wallpaper and Neovim setup. Home Manager activates at boot.
 
 ### Graphical installation for other hosts
 

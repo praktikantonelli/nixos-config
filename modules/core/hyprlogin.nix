@@ -22,7 +22,7 @@ let
     ]
     + ":/run/current-system/sw/bin";
 
-  hyprloginConfig = pkgs.writeText "hyprlogin.conf" ''
+  hyprloginConfig = session: pkgs.writeText "hyprlogin.conf" ''
 
         general {
           exit_command = ${pkgs.hyprland}/bin/hyprctl dispatch exit
@@ -35,7 +35,7 @@ let
           x11_path = ${desktops}/share/xsessions
 
           default_user = ${username}
-          default_session = hyprland-uwsm.desktop
+          default_session = ${session}
         }
 
         $red = rgb(cc241d)
@@ -127,7 +127,7 @@ let
 
   '';
 
-  hyprlandGreeterConfig = pkgs.writeText "hyprland-greeter.lua" ''
+  hyprlandGreeterConfig = session: pkgs.writeText "hyprland-greeter.lua" ''
     hl.monitor({
       output="",
       mode="preferred",
@@ -146,7 +146,7 @@ let
     })
 
     hl.on("hyprland.start", function()
-      hl.exec_cmd("${pkgs.hyprlogin}/bin/hyprlogin -c ${hyprloginConfig}")
+      hl.exec_cmd("${pkgs.hyprlogin}/bin/hyprlogin -c ${hyprloginConfig session}")
     end)
   '';
 
@@ -156,7 +156,12 @@ let
     export TZDIR="/etc/zoneinfo"
     export TZ="Europe/Zurich"
 
-    exec ${pkgs.hyprland}/bin/start-hyprland -- --config ${hyprlandGreeterConfig}
+    if ${pkgs.systemd}/bin/systemctl is-active --quiet home-manager-${username}.service; then
+      config=${hyprlandGreeterConfig "hyprland-uwsm.desktop"}
+    else
+      config=${hyprlandGreeterConfig "hyprland-recovery.desktop"}
+    fi
+    exec ${pkgs.hyprland}/bin/start-hyprland -- --config "$config"
   '';
 in
 {
@@ -202,6 +207,8 @@ in
     };
   };
 
+  # Wait for activation, but keep the greeter available on failure.
+  systemd.services.greetd.after = [ "home-manager-${username}.service" ];
   systemd.services.greetd.serviceConfig = {
     StandardOutput = "journal";
     StandardError = "journal";
