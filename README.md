@@ -78,6 +78,22 @@ nixos-rebuild switch --flake .#desktop --sudo
 
 Do not copy personal SSH keys into `/root`.
 
+### Desktop recovery
+
+On desktop and laptop, choose **Hyprland (Recovery)** in Hyprlogin if the
+normal session is unusable. It opens Kitty with Bash and a Swiss German
+keyboard layout, bypassing your Hyprland, Kitty and shell startup files.
+
+| Shortcut | Action |
+| --- | --- |
+| Super + Return | Open another clean terminal |
+| Super + Space | Launch an application with Fuzzel |
+| Super + Q | Close the focused window |
+| Super + Shift + E | Return to the greeter |
+
+After repairing your configuration, exit recovery and select the usual
+Hyprland UWSM session.
+
 ### 📓 Components
 |                             | NixOS + Hyprland                                                                              |
 | --------------------------- | :---------------------------------------------------------------------------------------------:

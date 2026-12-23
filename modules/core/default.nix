@@ -11,6 +11,8 @@
     ./system.nix
     ./user.nix
     ./wayland.nix
+    ./desktop-essentials.nix
+    ./recovery-session.nix
     ./fonts.nix
     ./nix-helper.nix
     ./groups.nix
