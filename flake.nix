@@ -107,6 +107,8 @@
         };
     in
     {
+      checks.${system} = import ./tests { inherit inputs system self; };
+
       packages.${system} = {
         installer = (nixpkgs.lib.nixosSystem {
           inherit system;

@@ -231,7 +231,7 @@ install_target() {
     printf '%s\n' "$identity" | sudo tee "$marker" >/dev/null
   fi
   sudo install -D -o root -g root -m600 "$work/identity" "$dest"
-  sudo nixos-install --root /mnt --system "$system" --no-root-passwd
+  sudo nixos-install --root /mnt --system "$system" --no-root-passwd --no-channel-copy
   sudo nixos-enter --root /mnt -c '/nix/var/nix/profiles/system/sw/bin/passwd luca'
   sudo test -s "$dest"
   sudo cmp -s "$work/identity" "$dest" || die "Installed age identity differs."
@@ -285,4 +285,4 @@ main() {
   install_target
 }
 
-main "$@"
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi

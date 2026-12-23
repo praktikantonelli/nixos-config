@@ -383,6 +383,30 @@ requires an intact layout and, on desktop, an online mirror. Inspect
 After repairs, exit the shell, run `sudo umount -R /mnt` and, on desktop,
 `sudo zpool export zroot`.
 
+### Testing the installer
+
+Run `nix flake check -L` on an x86_64 Linux builder with KVM and access to
+the private flake inputs. This builds the three host systems and the public
+ISO, then checks the storage definitions, installer safeguards and VM.
+For a narrower check, use one of these commands.
+
+```bash
+nix build --no-link -L .#checks.x86_64-linux.guards
+nix build --no-link -L .#checks.x86_64-linux.storage
+nix build --no-link -L .#checks.x86_64-linux.vm
+```
+
+The release workflow runs the shell safeguards before publishing. The
+[VM test](tests/vm.nix) runs locally with 6 GiB of guest RAM and a sparse
+16 GiB disk in the Nix build directory. It boots a test variant of the
+ISO with UEFI, uses a temporary age identity, exercises the laptop layout,
+checks that a retry preserves data and boots the installed disk. The test
+uses prebuilt fixtures for the network-dependent Nix commands and a small
+desktop configuration with systemd-boot. It exercises the real recovery
+session directly through greetd. Physical GPU drivers, laptop GRUB,
+Hyprlogin selection and private GitHub authentication still need separate
+verification. Never flash the automated test image.
+
 ### Desktop ZFS installation
 
 The [desktop layout](hosts/desktop/disko.nix) mirrors two 2 TB Samsung SSDs

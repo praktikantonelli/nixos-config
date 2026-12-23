@@ -16,6 +16,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Check installer safeguards
+        run: nix build --no-link --no-update-lock-file .#checks.x86_64-linux.guards
       - name: Build universal installer
         run: |
           nix build .#installer --no-update-lock-file
