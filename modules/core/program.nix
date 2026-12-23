@@ -14,7 +14,11 @@
         IdentitiesOnly yes
       '';
     };
-    nix-ld.enable = true;
+    nix-ld = {
+      enable = true;
+      # Mason's prebuilt Marksman loads ICU at runtime through .NET.
+      libraries = [ pkgs.icu ];
+    };
     kdeconnect.enable = true;
     gamescope = {
       enable = true;
