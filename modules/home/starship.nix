@@ -1,10 +1,28 @@
-{ lib, ... }:
 {
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  starship = lib.getExe config.programs.starship.package;
+in
+{
+  # Starship embeds the executable it finds on PATH. Generate the prompt
+  # once per package revision, independently of the user's active profile.
+  xdg.dataFile."nushell/vendor/autoload/starship.nu" = lib.mkIf config.programs.nushell.enable {
+    source = pkgs.runCommand "starship.nu" { } ''
+      export HOME="$TMPDIR"
+      PATH="${builtins.dirOf starship}:$PATH" ${starship} init nu > "$out"
+      grep -Fq '^${starship} prompt' "$out"
+    '';
+  };
+
   programs.starship = {
     enable = true;
 
     enableBashIntegration = true;
-    enableNushellIntegration = true;
+    enableNushellIntegration = false;
 
     settings = {
       format = lib.concatStrings [
