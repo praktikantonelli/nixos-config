@@ -70,18 +70,29 @@ get_host() {
   confirm
 }
 
+# This script only switches an existing installation. Never infer a new layout.
+verify_storage() {
+  case "$HOST" in
+    desktop)
+      [[ "$(findmnt -n -o SOURCE -M /)" == zroot/root ]]
+      ;;
+    laptop)
+      [[ "$(findmnt -n -o UUID -M /)" == d763b0db-e264-4bdf-940b-14defa55c380 &&
+         "$(findmnt -n -o UUID -M /boot)" == AEE5-AF3D ]]
+      ;;
+    homelab)
+      [[ "$(findmnt -n -o PARTLABEL -M /)" == disk-system-root &&
+         "$(findmnt -n -o PARTLABEL -M /boot)" == disk-system-ESP &&
+         "$(findmnt -n -o PARTLABEL -M /srv)" == disk-data-srv ]]
+      ;;
+    *) return 1 ;;
+  esac
+}
+
 run_install() {
   echo -e "\n${RED}START INSTALL PHASE${NORMAL}\n"
   sleep 0.2
 
-  # Keep the desktop's hardware scan free of filesystems managed by disko.
-  if [[ "$HOST" != "desktop" ]]; then
-    echo -e "Copying ${MAGENTA}/etc/nixos/hardware-configuration.nix${NORMAL} to ${MAGENTA}./hosts/${HOST}/${NORMAL}\n"
-    cp /etc/nixos/hardware-configuration.nix "hosts/${HOST}/hardware-configuration.nix"
-    sleep 0.2
-  fi
-
-  # Last Confirmation
   echo -en "Build and activate the selected system? "
   confirm
 
@@ -149,10 +160,10 @@ main() {
   print_header
 
   get_host
-  if [[ "$HOST" == "desktop" && "$(findmnt -n -o SOURCE /)" != "zroot/root" ]]; then
-    echo "Desktop requires the ZFS mirror. Follow the desktop installation instructions in README.md first."
+  verify_storage || {
+    echo "Mounted filesystems do not match $HOST. Check the storage layout in README.md."
     return 1
-  fi
+  }
 
   ssh_key_handling
   verify_secrets_access || return 1

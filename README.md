@@ -166,7 +166,7 @@ Utils (EXPAND)
 Nixos (EXPAND)
 </summary>
 
-> ${host} is either `desktop`, `laptop` or `homelab`
+> ${host} is one of `desktop`, `laptop` or `homelab`
 
 - ```nix-switch```       $\rightarrow$ ```nh os switch```
 - ```nix-flake-update``` $\rightarrow$ ```nh os switch --update```
@@ -353,12 +353,42 @@ Reboot after a successful export. Home Manager activates at boot.
 Restore personal files without overwriting managed links. You can skip
 `./install.sh` on this installation.
 
-### Graphical installation for other hosts
+### Laptop storage
 
-1. **Install NixOs**
+The `laptop` configuration uses a [Disko layout](hosts/laptop/disko.nix)
+with a 1 GiB FAT EFI partition and an ext4 root partition spanning the
+remaining space. Ordinary rebuilds keep the existing filesystem UUIDs.
 
-   First install NixOS using any [graphical ISO image](https://nixos.org/download.html#nixos-iso). 
-   > Only been tested using the Gnome graphical installer and choosing the ```No desktop``` option during instalation.
+Fresh provisioning erases the target and reuses those UUIDs. Back up the
+disk and disconnect any old drive with the same IDs before installing.
+The live installer must map `/dev/laptop-install-target` to the verified
+whole disk. The alias is intentionally unset by default.
+
+
+### Homelab storage
+
+The default `homelab` Disko script repartitions **only the Samsung system
+SSD**. Back up system state, secrets and databases as well as the data HDD.
+Verify the Seagate partition is ext4 with PARTLABEL `disk-data-srv`.
+The installed system requires it at `/srv`. The system disk script leaves
+it unmounted, so mount it separately under `/mnt/srv` if restoring data
+from the live environment.
+
+**Only for an empty replacement data disk**, review the by-id path in
+[initialize-data.nix](hosts/homelab/initialize-data.nix). Building
+`nix build .#homelab-initialize-data` produces a separate script.
+Running that script erases the Seagate HDD. Never run it during a reinstall.
+
+### Hardware and existing installations
+
+Keep hardware scans in Git. For new hardware, review the output of
+`nixos-generate-config --no-filesystems --show-hardware-config` before
+updating the host scan. Keep filesystem definitions in the storage modules.
+
+1. **Check the existing installation**
+
+   Use the following steps only on a system matching a layout above.
+   A generic graphical installation with new UUIDs will not match.
 
 2. **Clone the repo**
 
@@ -412,8 +442,8 @@ Restore personal files without overwriting managed links. You can skip
 ### Install script walkthrough
 
 `./install.sh` uses the account declared in `flake.nix` (currently `luca`).
-It prompts for the host, checks SSH access to the private secrets repository,
-copies the hardware scan for non-desktop hosts, then asks before rebuilding
+It prompts for the host, checks the mounted storage and SSH access to the
+private secrets repository, then asks before rebuilding
 NixOS and Home Manager together.
 
 ### Home directory setup

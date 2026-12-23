@@ -4,6 +4,13 @@
   imports = [
     inputs.disko.nixosModules.disko
   ];
+  # Never include the data HDD in the system disk's provisioning scripts.
+  fileSystems."/srv" = {
+    device = "/dev/disk/by-partlabel/disk-data-srv";
+    fsType = "ext4";
+    options = [ "noatime" ];
+  };
+
   disko.devices = {
     disk = {
       # 128 GB Samsung SSD:
@@ -43,40 +50,6 @@
                 extraArgs = [
                   "-m"
                   "1"
-                ];
-
-                mountOptions = [
-                  "noatime"
-                ];
-              };
-            };
-          };
-        };
-      };
-
-      # 1 TB Seagate HDD:
-      # Bulk application and media data mounted at /srv.
-      data = {
-        type = "disk";
-        device = "/dev/disk/by-id/ata-ST1000DM003-1ER162_W4Y6LJSV";
-
-        content = {
-          type = "gpt";
-
-          partitions = {
-            srv = {
-              size = "100%";
-
-              content = {
-                type = "filesystem";
-                format = "ext4";
-                mountpoint = "/srv";
-
-                # A data-only filesystem does not need reserved
-                # blocks for the root user.
-                extraArgs = [
-                  "-m"
-                  "0"
                 ];
 
                 mountOptions = [

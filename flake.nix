@@ -107,6 +107,15 @@
         };
     in
     {
+      # Explicit, independent initialization for a new, empty data disk only.
+      packages.${system}.homelab-initialize-data = (nixpkgs.lib.nixosSystem {
+        inherit system;
+        modules = [
+          inputs.disko.nixosModules.disko
+          ./hosts/homelab/initialize-data.nix
+        ];
+      }).config.system.build.destroyFormatMount;
+
       nixosConfigurations = {
         desktop = mkHost "desktop" ./hosts/desktop/home.nix;
         laptop = mkHost "laptop" ./hosts/laptop/home.nix;
