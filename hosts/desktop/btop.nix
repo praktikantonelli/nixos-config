@@ -7,5 +7,5 @@
     rocmSupport = true;
   };
 
-  home.packages = [ pkgs.nvtopPackages.amd ];
+  home.packages = [ pkgs.nvtop ];
 }
