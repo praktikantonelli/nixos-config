@@ -1,4 +1,4 @@
-{ host, username, ... }: {
+{ config, host, username, ... }: {
   imports = [
     ./bat.nix # better cat command
     ./discord.nix # discord with catppuccin theme
@@ -21,9 +21,17 @@
     ./zen.nix # zen browser
     ./direnv.nix
   ];
+  xdg.userDirs = {
+    enable = true;
+    createDirectories = true;
+    setSessionVariables = false;
+    extraConfig.SCREENSHOTS = "${config.home.homeDirectory}/Pictures/Screenshots";
+  };
+
   home = {
     inherit username;
     homeDirectory = "/home/${username}";
+    file."Pictures/wallpapers/wallpaper.png".source = ../../wallpapers/wallpaper.png;
     stateVersion = "24.05";
   };
 

@@ -49,29 +49,6 @@ print_header() {
     "
 }
 
-get_username() {
-  echo -en "Enter your$GREEN username$NORMAL : $YELLOW"
-  read -r username
-
-  if [[ ! "$username" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
-    echo "Invalid username. Use lowercase letters, digits, underscores, and hyphens."
-    exit 1
-  fi
-
-  echo -en "$NORMAL"
-  echo -en "Use ${YELLOW}${username}${NORMAL} as ${GREEN}username${NORMAL}? "
-  confirm
-}
-
-set_username() {
-  if ! grep -Eq '^[[:space:]]*username = "[^"]+";' flake.nix; then
-    echo "Could not find the central username declaration in flake.nix."
-    exit 1
-  fi
-
-  sed -Ei 's/^([[:space:]]*username = ")[^"]+(";)/\1'"${username}"'\2/' flake.nix
-}
-
 get_host() {
   echo -en "Choose a ${GREEN}host${NORMAL} - [${YELLOW}D${NORMAL}]esktop, [${YELLOW}L${NORMAL}]aptop or [${YELLOW}H${NORMAL}]omelab: "
   read -n 1 -r
@@ -97,24 +74,6 @@ run_install() {
   echo -e "\n${RED}START INSTALL PHASE${NORMAL}\n"
   sleep 0.2
 
-  # do not need wallpapers etc. on headless homelab instance
-  if [[ "$HOST" != "homelab" ]]; then
-    # Create basic directories
-    echo -e "Creating folders:"
-    echo -e "    - ${MAGENTA}~/Documents${NORMAL}"
-    echo -e "    - ${MAGENTA}~/Pictures/wallpapers${NORMAL}"
-    mkdir -p "$HOME/Documents"
-    mkdir -p "$HOME/Pictures/wallpapers"
-    sleep 0.2
-
-    # Copy the wallpapers
-    echo -e "Installing ${MAGENTA}wallpapers${NORMAL}"
-    if [[ ! -e "$HOME/Pictures/wallpapers/wallpaper.png" ]]; then
-      install -Dm644 wallpapers/wallpaper.png "$HOME/Pictures/wallpapers/wallpaper.png"
-    fi
-    sleep 0.2
-  fi
-
   # Keep the desktop's hardware scan free of filesystems managed by disko.
   if [[ "$HOST" != "desktop" ]]; then
     echo -e "Copying ${MAGENTA}/etc/nixos/hardware-configuration.nix${NORMAL} to ${MAGENTA}./hosts/${HOST}/${NORMAL}\n"
@@ -123,17 +82,8 @@ run_install() {
   fi
 
   # Last Confirmation
-  echo -en "You are about to start the system build, do you want to process ? "
+  echo -en "Build and activate the selected system? "
   confirm
-
-  # Start with LazyVim config setup
-  # NeoVim itself will be installed by home-manager afterwards
-  if [[ -e "$HOME/.config/nvim" ]]; then
-    echo "Skipping NeoVim config clone because $HOME/.config/nvim already exists."
-  else
-    echo "Cloning NeoVim config into $HOME/.config/nvim"
-    git clone git@github.com:praktikantonelli/lazyvim-config.git "$HOME/.config/nvim"
-  fi
 
   echo "Building NixOS and Home Manager together..."
   nixos-rebuild switch --flake ".#${HOST}" --sudo
@@ -198,13 +148,11 @@ main() {
 
   print_header
 
-  get_username
   get_host
   if [[ "$HOST" == "desktop" && "$(findmnt -n -o SOURCE /)" != "zroot/root" ]]; then
     echo "Desktop requires the ZFS mirror. Follow the desktop installation instructions in README.md first."
     return 1
   fi
-  set_username
 
   ssh_key_handling
   verify_secrets_access || return 1

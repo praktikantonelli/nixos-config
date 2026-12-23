@@ -40,7 +40,7 @@ This is my NixOS configuration, based on [FrostPhoenix's amazing config](https:/
 
 ### :asterisk: Main Differences
 - Home Manager is integrated into all three NixOS configurations
-- NeoVim is my editor of choice, the configuration is in its own [repository](https://github.com/praktikantonelli/lazyvim-config). It is manually cloned in the installer script
+- NeoVim is my editor of choice, the configuration is in its own [repository](https://github.com/praktikantonelli/lazyvim-config). Run `lazyvim-setup` after login to create an editable checkout.
 - The color scheme is Gruvbox-Dark
 There are other minor differences, mainly small changes like installed packages and extensions.
 
@@ -349,8 +349,9 @@ sudo umount -R /mnt
 sudo zpool export zroot
 ```
 
-Reboot after a successful export. Restore personal files before running
-`./install.sh` for the remaining wallpaper and Neovim setup. Home Manager activates at boot.
+Reboot after a successful export. Home Manager activates at boot.
+Restore personal files without overwriting managed links. You can skip
+`./install.sh` on this installation.
 
 ### Graphical installation for other hosts
 
@@ -410,38 +411,25 @@ Reboot after a successful export. Restore personal files before running
 
 ### Install script walkthrough
 
-A brief walkthrough of what the install script does.
+`./install.sh` uses the account declared in `flake.nix` (currently `luca`).
+It prompts for the host, checks SSH access to the private secrets repository,
+copies the hardware scan for non-desktop hosts, then asks before rebuilding
+NixOS and Home Manager together.
 
-1. **Get username**
+### Home directory setup
 
-   You will receive a prompt to enter your username, with a confirmation check.
+On desktop and laptop, Home Manager creates the XDG user directories
+including `Documents` and `Pictures/Screenshots`. It links
+`~/Pictures/wallpapers/wallpaper.png` to the repository wallpaper in the
+Nix store. To change it, edit `wallpapers/wallpaper.png` in this repository
+and rebuild. Check for a sibling `.hm-backup` if you had a custom wallpaper.
 
-2. **Set username**
-
-   The script will replace all occurancies of the default usename ```CURRENT_USERNAME``` by the given one stored in ```$username```
-
-3. Create basic directories
-
-   The following directories will be created:
-   - ```~/Music```
-   - ```~/Documents```
-   - ```~/Pictures/wallpapers```
-
-4. Copy the wallpapers
-
-   The default wallpaper is copied into ```~/Pictures/wallpapers/wallpaper.png```.
-
-5. Get the hardware configuration
-
-   On hosts other than desktop the script copies `/etc/nixos/hardware-configuration.nix` to the selected host directory. Desktop keeps its hardware scan separate from the filesystems managed by disko.
-
-6. Choose a host (desktop / laptop / homelab)
-
-   Now you will need to choose the host you want. It depends on whether you are using a desktop or laptop, or setting up a homelab server.
-
-7. Build the system
-
-   Finally, it will build the system, which includes both the flake config and home-manager config.
+On any host, restore your Neovim checkout or run `lazyvim-setup` after
+login with GitHub SSH access. The command clones into a temporary directory
+and installs an editable checkout at `$XDG_CONFIG_HOME/nvim` (normally
+`~/.config/nvim`). Existing files, directories and symlinks are left alone.
+If cloning fails, fix connectivity or SSH access and rerun the command.
+Neither installation nor Home Manager activation contacts the LazyVim repository.
 
 # 👥 Credits
 
