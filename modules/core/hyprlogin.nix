@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  host,
   username,
   inputs,
   ...
@@ -9,6 +10,17 @@
 
 let
   desktops = config.services.displayManager.sessionData.desktops;
+
+  mainMonitor = {
+    desktop = {
+      output = "DP-1";
+      mode = "3840x1600@144";
+    };
+    laptop = {
+      output = "eDP-1";
+      mode = "1920x1080@60";
+    };
+  }.${host};
 
   runtimePath =
     lib.makeBinPath [
@@ -128,11 +140,13 @@ let
   '';
 
   hyprlandGreeterConfig = session: pkgs.writeText "hyprland-greeter.lua" ''
+    -- Keep all other outputs off until the user's Hyprland session starts.
+    hl.monitor({ output = "", disabled = true })
     hl.monitor({
-      output="",
-      mode="preferred",
-      position="auto",
-      scale=1,
+      output = "${mainMonitor.output}",
+      mode = "${mainMonitor.mode}",
+      position = "0x0",
+      scale = 1,
     })
 
     hl.config({

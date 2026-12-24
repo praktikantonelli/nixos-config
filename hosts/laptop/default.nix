@@ -73,6 +73,8 @@
   powerManagement.cpuFreqGovernor = "performance";
 
   boot = {
+    # Keep the touchpad display off during boot and in recovery sessions too.
+    kernelParams = [ "video=HDMI-A-1:d" ];
     kernelModules = [ "acpi_call" ];
     extraModulePackages =
       with config.boot.kernelPackages;
