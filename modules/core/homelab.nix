@@ -35,7 +35,6 @@
     openssh.authorizedKeys.keyFiles = [
       ../../hosts/desktop/ssh-key.pub
       ../../hosts/laptop/ssh-key.pub
-      ../../hosts/desktop-windows/ssh-key.pub
     ];
     shell = pkgs.nushell;
   };
